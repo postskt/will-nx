@@ -1,0 +1,119 @@
+
+
+
+
+
+
+.SUFFIXES:
+ifeq ($(strip $(DEVKITPRO)),)
+$(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>/devkitpro")
+endif
+
+TOPDIR ?= $(CURDIR)
+include $(DEVKITPRO)/libnx/switch_rules
+
+TARGET      := will-nx
+BUILD       := build-nx
+ifeq ($(WILL_ROMFS),1)
+TARGET := will-rom
+BUILD := build-rom
+DEFINES += -DWILL_ROMFS
+endif
+SOURCES := .
+INCLUDES := . ../ffmpeg-7.1.2
+APP_TITLE   := will-nx
+APP_AUTHOR  := will-nx cleanroom
+APP_VERSION := 0.7.3
+
+
+
+
+
+ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
+
+CFLAGS := -g -O3 -ffunction-sections -fdata-sections $(ARCH) $(DEFINES)
+CFLAGS += -D__SWITCH__ $(INCLUDE)
+
+
+PKGCONF := $(DEVKITPRO)/portlibs/switch/bin/aarch64-none-elf-pkg-config
+CFLAGS += $(shell $(PKGCONF) --cflags sdl2 SDL2_ttf SDL2_mixer)
+CXXFLAGS := $(CFLAGS) -std=c++17 -fexceptions -frtti -Wno-unused-parameter
+ASFLAGS  := -g $(ARCH)
+LDFLAGS  := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+
+LIBS := -lavcodec -lswresample -lavutil $(shell $(PKGCONF) --libs --static sdl2 SDL2_ttf SDL2_mixer) -lGLESv2 -lglapi -lEGL -lnx
+
+LIBDIRS := $(PORTLIBS) $(LIBNX)
+
+
+ifneq ($(BUILD),$(notdir $(CURDIR)))
+
+
+export OUTPUT := $(CURDIR)/$(TARGET)
+export TOPDIR
+export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
+export DEPSDIR := $(CURDIR)/$(BUILD)
+
+CFILES   := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+SFILES   := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
+
+
+ifeq ($(strip $(CPPFILES)),)
+	export LD := $(CC)
+else
+	export LD := $(CXX)
+endif
+
+export OFILES_BIN := $(addsuffix .o,$(BINFILES))
+export OFILES_SRC := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
+export OFILES     := $(OFILES_BIN) $(OFILES_SRC)
+export HFILES_BIN := $(addsuffix .h,$(subst .,_,$(BINFILES)))
+
+export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
+                  $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
+                  -I$(CURDIR)/$(BUILD)
+export LIBPATHS := -L$(CURDIR)/../ffmpeg-7.1.2/libavcodec -L$(CURDIR)/../ffmpeg-7.1.2/libswresample -L$(CURDIR)/../ffmpeg-7.1.2/libavutil  $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+
+
+ifeq ($(strip $(NO_ICON)),)
+	export NROFLAGS += --icon=$(APP_ICON)
+endif
+ifeq ($(strip $(NO_NACP)),)
+	export NROFLAGS += --nacp=$(CURDIR)/$(TARGET).nacp
+endif
+
+.PHONY: all clean $(BUILD)
+
+all: $(BUILD)
+
+$(BUILD):
+	@[ -d $@ ] || mkdir -p $@
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile.switch
+
+clean:
+	@echo clean ...
+	@rm -fr $(BUILD) $(TARGET).elf $(TARGET).nro $(TARGET).nacp $(TARGET).map
+
+else
+
+DEPENDS := $(OFILES:.o=.d)
+
+$(OUTPUT).nro : $(OUTPUT).elf $(OUTPUT).nacp
+$(OUTPUT).elf : $(OFILES)
+
+$(OFILES_SRC) : $(HFILES_BIN)
+
+
+$(OUTPUT).nacp: $(TOPDIR)/Makefile.switch
+	@echo "NACP $(notdir $@)"
+	@$(DEVKITPRO)/tools/bin/nacptool --create "$(APP_TITLE)" "$(APP_AUTHOR)" "$(APP_VERSION)" $@
+
+-include $(DEPENDS)
+
+endif
+
+
+
+
+
