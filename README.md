@@ -30,10 +30,14 @@ python native/original.py ROOT /path/to/ffmpeg
 
 用 C++17 分别编译 native 下的 audit.cc、end_routes.cc、slots.cc 和 checkui.cc，在运行目录执行。使用独立模拟器，在运行目录创建空文件 controls.once 后启动，程序会在 test-controls73/ 内执行自动按键测试。再次创建该文件并重启可检查跨进程读档。此模式会改写测试档。已在 Ryujinx 检查关键操作和加速脚本路径，未做全路线实时通关或 Switch 真机验证。混音偶有短暂停顿。
 
-## 第三方组件
+## 参考项目与致谢
 
-- PL_MPEG 使用 [MIT 许可](native/PL_MPEG-LICENSE.txt)。
-- LZ4 使用 [BSD 许可](LZ4-LICENSE.txt)。
-- FFmpeg 由用户另行构建，参见 [LGPL 2.1](FFmpeg-LGPL-2.1.txt) 和 native/ffbuild.sh。
-- 本仓库未对项目自有代码另行授予开源许可。游戏权利归原权利人所有。
+感谢 [GARbro](https://github.com/morkt/GARbro) 和 [advhd_ws2_tools](https://github.com/DarthFly/advhd_ws2_tools) 的作者与贡献者公开资源格式和脚本工具，帮助我们区分 Will 系列资源与脚本版本。[AdvHD EasyModern](https://github.com/Visual-Novel-Modernization/AdvHD_mod_easymodern) 为理解 PC 端媒体播放提供了参考，Switch 平台层和构建流程则参考了 [yuris-nx](https://github.com/postskt/yuris-nx)。
 
+感谢 devkitPro、libnx、SDL、PL_MPEG、FFmpeg 和 LZ4 的开发者与维护者。各项目在引擎中的用途、上游链接与许可文件见[参考项目与依赖清单](REFERENCES.md)。
+
+## 开源许可
+
+Will NX 自有代码采用 [MIT 许可证](LICENSE)。使用、修改和分发时，请在软件副本或实质性部分中保留版权和许可声明。
+
+第三方组件沿用各自的许可证。分发编译产物时，请同时核对实际链接的库及其许可要求，尤其是静态链接的 FFmpeg。游戏脚本、图像、字体、音乐和语音等原作素材不在本项目的授权范围内。
